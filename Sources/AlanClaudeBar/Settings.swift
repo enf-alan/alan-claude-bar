@@ -1,4 +1,5 @@
 import Foundation
+import UsageCore
 
 /// User settings kept in UserDefaults.
 enum Settings {
@@ -31,6 +32,41 @@ enum Settings {
         }
         set {
             UserDefaults.standard.set(newValue.sorted(), forKey: useWeekdaysKey)
+        }
+    }
+
+    // MARK: Claude.ai account (no cookies here: those stay in WebKit's store)
+
+    private static let d = UserDefaults.standard
+
+    /// The claude.ai organization whose usage is shown; nil when not signed in.
+    static var webOrg: Organization? {
+        get { d.data(forKey: "webOrg").flatMap { try? JSONDecoder().decode(Organization.self, from: $0) } }
+        set { d.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "webOrg") }
+    }
+
+    /// Every organization of the signed-in account, for the Organization menu.
+    static var webOrgs: [Organization] {
+        get { d.data(forKey: "webOrgs").flatMap { try? JSONDecoder().decode([Organization].self, from: $0) } ?? [] }
+        set { d.set(try? JSONEncoder().encode(newValue), forKey: "webOrgs") }
+    }
+
+    /// Set when claude.ai rejected the session; cleared by signing in again.
+    static var webSessionExpired: Bool {
+        get { d.bool(forKey: "webSessionExpired") }
+        set { d.set(newValue, forKey: "webSessionExpired") }
+    }
+
+    // MARK: Last good usage response, shown at once on launch
+
+    static var cachedUsage: (data: Data, at: Date)? {
+        get {
+            guard let data = d.data(forKey: "cachedUsage"), let at = d.object(forKey: "cachedUsageAt") as? Date else { return nil }
+            return (data, at)
+        }
+        set {
+            d.set(newValue?.data, forKey: "cachedUsage")
+            d.set(newValue?.at, forKey: "cachedUsageAt")
         }
     }
 }

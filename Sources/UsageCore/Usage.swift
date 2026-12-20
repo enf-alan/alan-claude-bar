@@ -6,7 +6,16 @@ public struct UsageWindow: Decodable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case utilization
+        case utilizationPrecise = "utilization_precise"
         case resetsAt = "resets_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        // Prefer the unrounded value when the endpoint sends it.
+        utilization = try c.decodeIfPresent(Double.self, forKey: .utilizationPrecise)
+            ?? c.decodeIfPresent(Double.self, forKey: .utilization)
+        resetsAt = try c.decodeIfPresent(Date.self, forKey: .resetsAt)
     }
 
     public init(utilization: Double?, resetsAt: Date?) {
@@ -40,9 +49,13 @@ public func parseISODate(_ s: String) -> Date? {
     let plain = ISO8601DateFormatter()
     plain.formatOptions = [.withInternetDateTime]
     if let d = plain.date(from: s) { return d }
-    let frac = ISO8601DateFormatter()
-    frac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return frac.date(from: s)
+    // Fractional seconds of any length ("…:00.123456+00:00"): parse without them, add them back.
+    if let dot = s.firstIndex(of: "."),
+       let end = s[dot...].firstIndex(where: { !$0.isNumber && $0 != "." }) {
+        let frac = Double("0" + s[dot..<end]) ?? 0
+        if let d = plain.date(from: String(s[..<dot]) + String(s[end...])) { return d + frac }
+    }
+    return nil
 }
 
 /// "2d 4h", "1h 12m", "5m", "now".

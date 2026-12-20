@@ -89,6 +89,19 @@ private let wednesdayReset = local(23, 17)
     #expect(u.fiveHour?.resetsAt == local(20, 17, 20))
 }
 
+@Test func parsesFractionalSeconds() {
+    let base = parseISODate("2026-12-20T09:00:00+00:00")!
+    #expect(parseISODate("2026-12-20T09:00:00.5+00:00") == base + 0.5)
+    #expect(abs(parseISODate("2026-12-20T09:00:00.123456+00:00")!.timeIntervalSince(base) - 0.123456) < 0.000001)
+    #expect(parseISODate("2026-12-20T09:00:00.25Z") == base + 0.25)
+    #expect(parseISODate("not a date") == nil)
+}
+
+@Test func prefersPreciseUtilization() throws {
+    let u = try UsageResponse.decode(Data(#"{"seven_day":{"utilization":1,"utilization_precise":0.4,"resets_at":null}}"#.utf8))
+    #expect(u.sevenDay?.utilization == 0.4)
+}
+
 @Test func decodesNullWindows() throws {
     let u = try UsageResponse.decode(Data(#"{"five_hour":null,"seven_day":{"utilization":null,"resets_at":null}}"#.utf8))
     #expect(u.fiveHour == nil)
