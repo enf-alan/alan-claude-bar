@@ -3,24 +3,28 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>io.github.enf-alan.claude-usage-bar</string>
+    <string>io.github.enf-alan.alan-claude-bar</string>
     <key>CFBundleName</key>
-    <string>ClaudeUsageBar</string>
+    <string>AlanClaudeBar</string>
     <key>CFBundleDisplayName</key>
-    <string>Claude Usage Bar</string>
+    <string>Alan's Claude Bar</string>
     <key>CFBundleExecutable</key>
-    <string>ClaudeUsageBar</string>
+    <string>AlanClaudeBar</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>__VERSION__</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>__VERSION__</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>MIT License</string>
 </dict>
 </plist>

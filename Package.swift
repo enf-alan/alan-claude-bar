@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "ClaudeUsageBar",
+    name: "AlanClaudeBar",
     platforms: [.macOS(.v13)],
     targets: [
         .target(name: "UsageCore"),
-        .executableTarget(name: "ClaudeUsageBar", dependencies: ["UsageCore"]),
+        .executableTarget(name: "AlanClaudeBar", dependencies: ["UsageCore"]),
         .testTarget(name: "UsageCoreTests", dependencies: ["UsageCore"]),
     ],
     swiftLanguageModes: [.v5]
