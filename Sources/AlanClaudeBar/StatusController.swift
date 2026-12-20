@@ -110,6 +110,11 @@ final class StatusController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let now = Date()
 
+        let header = NSMenuItem(title: "Alan's Claude Bar \(Settings.appVersion)", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        menu.addItem(.separator())
+
         func info(_ text: String, tip: String? = nil) {
             let mi = NSMenuItem(title: text, action: nil, keyEquivalent: "")
             mi.isEnabled = false
@@ -172,7 +177,7 @@ final class StatusController: NSObject, NSMenuDelegate {
                  tip: Self.exact(t))
         }
 
-        let quit = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Alan's Claude Bar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
     }
 

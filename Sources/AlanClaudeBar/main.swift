@@ -1,7 +1,9 @@
 import AppKit
 import UsageCore
 
-// `ClaudeUsageBar --print`: fetch once, print the menu bar text and exit.
+Settings.migrateFromOldName()
+
+// `AlanClaudeBar --print`: fetch once, print the menu bar text and exit.
 if CommandLine.arguments.contains("--print") {
     let done = DispatchSemaphore(value: 0)
     Task.detached {
