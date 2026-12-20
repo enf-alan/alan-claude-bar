@@ -10,7 +10,7 @@ quota evenly over the days you work.
 
 - **First number**: 7-day quota used so far. It is green while at or below
   the allowance, orange when up to 10 points over, and red beyond that.
-- **Second number**: allowed by today. With the default use days (Monday to
+- **Second number** (always green): allowed by today. With the default use days (Monday to
   Saturday) each use day adds 100 / 6 ≈ 16.7%. Unused budget carries over: if
   you use nothing on Monday, you may use 33% by the end of Tuesday. A rest day
   may already use the next use day's share, so Sunday shows Monday's 16.7%.
