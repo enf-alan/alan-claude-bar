@@ -55,6 +55,26 @@ curl -fsSL https://raw.githubusercontent.com/enf-alan/alan-claude-bar/main/insta
 
 Or quit it from its menu and drag it from Applications to the Bin.
 
+## Sign in to Claude.ai (recommended)
+
+Open the menu and choose **Sign in to Claude.ai…**. A small window shows the
+real claude.ai sign-in page; sign in as you do in a browser ("Continue with
+email" with the code sent to you always works; Google works too). The window
+closes by itself once you are in, and the menu shows
+**Account: Claude.ai — your organization**.
+
+Why: without it the app reads usage with Claude Code's login, and Anthropic
+rate-limits that per login, shared with Claude Code and the Claude desktop app.
+If you use those a lot, the app gets "Rate-limited" and waits (10, 20, 40, up
+to 60 minutes). claude.ai's usage page has its own limit.
+
+What is kept: the claude.ai session cookies, only in the app's own WebKit
+storage (not Safari's), sent only to claude.ai. **Sign out of Claude.ai**
+deletes them. If you have several organizations, pick one under
+**Organization**.
+
+Without signing in, the app uses your Claude Code login, with no setup.
+
 ## How the allowance is counted
 
 ```
@@ -68,18 +88,23 @@ allowance    = min(100%, started × 100% / N)
 
 ## How it gets the data
 
-Every 2 minutes (and on wake from sleep) the app:
+Every 5 minutes (and on wake from sleep, if a check is due) the app reads the
+7-day and 5-hour usage from:
 
-1. reads Claude Code's OAuth login from the macOS Keychain with
-   `/usr/bin/security find-generic-password -s "Claude Code-credentials" -w`;
-2. calls `GET https://api.anthropic.com/api/oauth/usage` with it.
+- **claude.ai**, when signed in: `GET https://claude.ai/api/organizations/{org}/usage`
+  with the session from the sign-in window; or else
+- **Claude Code's login**: it reads the OAuth token from the macOS Keychain with
+  `/usr/bin/security find-generic-password -s "Claude Code-credentials" -w` and
+  calls `GET https://api.anthropic.com/api/oauth/usage`. The token is read fresh
+  each time, kept only in memory, and never refreshed by this app (a refresh would
+  rotate Claude Code's refresh token and sign it out).
 
-The token is read fresh each time, kept only in memory, and never refreshed by
-this app (a refresh would rotate Claude Code's refresh token and sign it out).
-When the login has expired, the bar shows `–`; open Claude Code to renew it.
+On HTTP 429 the app backs off (10, 20, 40, then 60 minutes) and keeps showing
+the last numbers. The last good answer is saved, so the numbers show at once
+after a restart.
 
-**Note:** `/api/oauth/usage` is not a documented Anthropic API. It may change
-or stop working at any time.
+**Note:** neither endpoint is a documented Anthropic API. They may change or
+stop working at any time.
 
 ## Build from source
 
@@ -88,7 +113,7 @@ Needs Swift 6 (Xcode, or just the Command Line Tools).
 ```sh
 swift test                              # run the tests
 swift run AlanClaudeBar --print         # print the numbers once, in Terminal
-scripts/package.sh 0.2.0 --install      # universal app, zip and DMG; install to /Applications
+scripts/package.sh 0.3.0 --install      # universal app, zip and DMG; install to /Applications
 ```
 
 Releases are built by GitHub Actions when a `v*` tag is pushed

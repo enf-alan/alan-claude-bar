@@ -7,13 +7,23 @@ final class StatusController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private var timer: Timer?
+    private let login = ClaudeWebLogin()
 
     private var usage: UsageResponse?
+    private var source: UsageSource?
     private var lastUpdate: Date?
     private var lastError: FetchError?
     private var loading = false
 
-    private static let pollInterval: TimeInterval = 120
+    private var consecutive429 = 0
+    private var nextFetchAt = Date()
+    /// Set while backing off after HTTP 429; Refresh waits until then.
+    private var backoffUntil: Date?
+
+    /// How often to check usage when all is well.
+    private static let interval: TimeInterval = 300
+    /// Dim the numbers when the last good data is older than this.
+    private static let staleAfter: TimeInterval = 1800
     private static let weekdayNames = [2: "Monday", 3: "Tuesday", 4: "Wednesday", 5: "Thursday",
                                        6: "Friday", 7: "Saturday", 1: "Sunday"]
     private static let weekdayOrder = [2, 3, 4, 5, 6, 7, 1]
@@ -23,37 +33,75 @@ final class StatusController: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
+
+        // Show the last good numbers at once; fetch when they are 5 minutes old.
+        if let cached = Settings.cachedUsage, let u = try? UsageResponse.decode(cached.data) {
+            usage = u
+            lastUpdate = cached.at
+            schedule(after: max(5, Self.interval - Date().timeIntervalSince(cached.at)))
+        } else {
+            schedule(after: 0)
+        }
         render()
 
-        timer = Timer.scheduledTimer(withTimeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
-        }
-        timer?.tolerance = 10
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 3_000_000_000) // let the network come back
-                self?.refresh()
+                guard let self, self.nextFetchAt <= Date() else { return }
+                self.fetch()
             }
         }
-        refresh()
     }
 
     // MARK: Data
 
+    private func schedule(after delay: TimeInterval) {
+        timer?.invalidate()
+        nextFetchAt = Date().addingTimeInterval(delay)
+        timer = Timer.scheduledTimer(withTimeInterval: max(0, delay), repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.fetch() }
+        }
+        timer?.tolerance = min(30, delay / 10)
+    }
+
+    /// The Refresh menu item: fetch now, unless Anthropic asked us to slow down.
     @objc func refresh() {
+        if let until = backoffUntil, until > Date() {
+            render()
+            return
+        }
+        fetch()
+    }
+
+    private func fetch() {
         guard !loading else { return }
         loading = true
         Task { @MainActor in
             do {
-                usage = try await UsageClient.fetch()
+                let (u, data, src) = try await UsageService.fetch()
+                usage = u
+                source = src
                 lastUpdate = Date()
                 lastError = nil
+                consecutive429 = 0
+                backoffUntil = nil
+                Settings.cachedUsage = (data, Date())
+                schedule(after: Self.interval)
             } catch let e as FetchError {
                 lastError = e
+                if case .rateLimited(let retryAfter) = e {
+                    consecutive429 += 1
+                    let delay = nextDelay(consecutive429: consecutive429, retryAfter: retryAfter, base: Self.interval)
+                    backoffUntil = Date().addingTimeInterval(delay)
+                    schedule(after: delay)
+                } else {
+                    schedule(after: Self.interval)
+                }
             } catch {
                 lastError = .network(error.localizedDescription)
+                schedule(after: Self.interval)
             }
             loading = false
             render()
@@ -81,13 +129,12 @@ final class StatusController: NSObject, NSMenuDelegate {
             s.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color]))
         }
 
-        let expired: Bool = { if case .loginExpired = lastError { return true }; if case .noLogin = lastError { return true }; return false }()
-        guard !expired, let used = usage?.sevenDay?.utilization, let allowed = allowance else {
+        guard let used = usage?.sevenDay?.utilization, let allowed = allowance else {
             add(lastError == nil ? "…" : "–", .secondaryLabelColor)
             return s
         }
 
-        let stale = lastError != nil
+        let stale = lastUpdate.map { Date().timeIntervalSince($0) > Self.staleAfter } ?? true
         var color = NSColor.systemOrange
         var allowedColor = NSColor.systemGreen
         if stale {
@@ -141,6 +188,34 @@ final class StatusController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        info("Account: \((source ?? UsageService.currentSource).label)")
+        if Settings.webOrg == nil || Settings.webSessionExpired {
+            let signIn = NSMenuItem(title: "Sign in to Claude.ai…", action: #selector(signIn), keyEquivalent: "")
+            signIn.target = self
+            signIn.toolTip = "Read usage from claude.ai, which has its own rate limit, instead of Claude Code's login."
+            menu.addItem(signIn)
+        } else {
+            let orgs = Settings.webOrgs
+            if orgs.count > 1 {
+                let orgItem = NSMenuItem(title: "Organization", action: nil, keyEquivalent: "")
+                let orgMenu = NSMenu()
+                orgMenu.autoenablesItems = false
+                for org in orgs {
+                    let mi = NSMenuItem(title: org.name, action: #selector(pickOrg(_:)), keyEquivalent: "")
+                    mi.target = self
+                    mi.representedObject = org.uuid
+                    mi.state = org.uuid == Settings.webOrg?.uuid ? .on : .off
+                    orgMenu.addItem(mi)
+                }
+                orgItem.submenu = orgMenu
+                menu.addItem(orgItem)
+            }
+            let signOut = NSMenuItem(title: "Sign out of Claude.ai", action: #selector(signOut), keyEquivalent: "")
+            signOut.target = self
+            menu.addItem(signOut)
+        }
+        menu.addItem(.separator())
+
         let daysItem = NSMenuItem(title: "Use days", action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.autoenablesItems = false
@@ -167,7 +242,12 @@ final class StatusController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         if let e = lastError {
-            info(e.message)
+            if e.isRateLimited, let until = backoffUntil {
+                info("Rate-limited by Anthropic. Next try in \(formatRemaining(until.timeIntervalSince(now))).",
+                     tip: "Usage checks are limited per login. Signing in to Claude.ai uses a separate limit.")
+            } else {
+                info(e.message)
+            }
         }
         if loading && usage == nil {
             info("Loading…")
@@ -179,6 +259,50 @@ final class StatusController: NSObject, NSMenuDelegate {
 
         let quit = NSMenuItem(title: "Quit Alan's Claude Bar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
+    }
+
+    // MARK: Claude.ai account
+
+    @objc private func signIn() {
+        login.show { [weak self] in
+            Task { @MainActor in await self?.finishSignIn() }
+        }
+    }
+
+    private func finishSignIn() async {
+        do {
+            let (org, orgs) = try await ClaudeWebClient.pickAfterSignIn()
+            Settings.webOrgs = orgs
+            Settings.webOrg = org
+            Settings.webSessionExpired = false
+            backoffUntil = nil
+            consecutive429 = 0
+            fetch()
+        } catch let e as FetchError {
+            lastError = e
+            render()
+        } catch {
+            lastError = .network(error.localizedDescription)
+            render()
+        }
+    }
+
+    @objc private func signOut() {
+        Task { @MainActor in
+            await ClaudeWebClient.signOut()
+            Settings.webOrg = nil
+            Settings.webOrgs = []
+            Settings.webSessionExpired = false
+            source = nil
+            render()
+        }
+    }
+
+    @objc private func pickOrg(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String,
+              let org = Settings.webOrgs.first(where: { $0.uuid == id }) else { return }
+        Settings.webOrg = org
+        fetch()
     }
 
     @objc private func toggleDay(_ sender: NSMenuItem) {
