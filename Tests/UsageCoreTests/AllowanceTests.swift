@@ -25,8 +25,9 @@ private let sundayReset = local(27, 17)
 /// Window: Wed Dec 16 17:00 → Wed Dec 23 17:00.
 private let wednesdayReset = local(23, 17)
 
-@Test func sundayEveningAfterResetIsZero() {
-    #expect(pct(sundayReset, local(20, 18), monSat) == 0)
+@Test func sundayEveningAfterResetBorrowsMonday() {
+    #expect(abs(pct(sundayReset, local(20, 18), monSat) - 100.0 / 6) < 0.001)
+    #expect(pct(sundayReset, local(20, 18), monFri) == 20)
 }
 
 @Test func monSatAddsASixthPerDay() {
@@ -34,6 +35,12 @@ private let wednesdayReset = local(23, 17)
     #expect(abs(pct(sundayReset, local(22, 9), monSat) - 200.0 / 6) < 0.001)
     #expect(pct(sundayReset, local(26, 9), monSat) == 100)
     #expect(pct(sundayReset, local(27, 12), monSat) == 100)
+}
+
+@Test func restDayAtTheEndStaysAtHundred() {
+    let a = Allowance(resetsAt: sundayReset, now: local(27, 12), useWeekdays: monSat, calendar: cal)
+    #expect(a.percent == 100)
+    #expect(a.daysStarted == 6)
 }
 
 @Test func monFriAddsAFifthPerDay() {
@@ -46,9 +53,14 @@ private let wednesdayReset = local(23, 17)
 @Test func windowStartingMidWeek() {
     #expect(abs(pct(wednesdayReset, local(16, 20), monSat) - 100.0 / 6) < 0.001)
     #expect(pct(wednesdayReset, local(18, 9), monSat) == 50)
-    // Sunday is a rest day: Sat and Sun both give 4 days.
     #expect(abs(pct(wednesdayReset, local(19, 9), monSat) - 400.0 / 6) < 0.001)
-    #expect(abs(pct(wednesdayReset, local(20, 9), monSat) - 400.0 / 6) < 0.001)
+    // Sunday is a rest day and borrows Monday: same as Monday.
+    #expect(abs(pct(wednesdayReset, local(20, 9), monSat) - 500.0 / 6) < 0.001)
+    #expect(abs(pct(wednesdayReset, local(21, 9), monSat) - 500.0 / 6) < 0.001)
+    // Mon–Fri: Saturday and Sunday both borrow Monday.
+    #expect(pct(wednesdayReset, local(19, 9), monFri) == 80)
+    #expect(pct(wednesdayReset, local(20, 9), monFri) == 80)
+    #expect(pct(wednesdayReset, local(21, 9), monFri) == 80)
     #expect(pct(wednesdayReset, local(22, 9), monSat) == 100)
 }
 
@@ -63,13 +75,6 @@ private let wednesdayReset = local(23, 17)
 @Test func staleResetRollsOver() {
     // Data still says the window ended Sun Dec 20 17:00; it is now Monday.
     #expect(abs(pct(local(20, 17), local(21, 9), monSat) - 100.0 / 6) < 0.001)
-}
-
-@Test func pace() {
-    #expect(Pace(used: 30, allowance: 33.3) == .onTrack)
-    #expect(Pace(used: 33.4, allowance: 33.3) == .onTrack)
-    #expect(Pace(used: 40, allowance: 33.3) == .slightlyOver)
-    #expect(Pace(used: 44, allowance: 33.3) == .over)
 }
 
 @Test func decodesUsage() throws {

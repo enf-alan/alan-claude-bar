@@ -75,7 +75,7 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     private func title() -> NSAttributedString {
         let size = NSFont.menuBarFont(ofSize: 0).pointSize
-        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
         let s = NSMutableAttributedString()
         func add(_ text: String, _ color: NSColor) {
             s.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color]))
@@ -88,20 +88,15 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
 
         let stale = lastError != nil
-        var color: NSColor
-        switch Pace(used: used, allowance: allowed.percent) {
-        case .onTrack: color = .systemGreen
-        case .slightlyOver: color = .systemOrange
-        case .over: color = .systemRed
-        }
-        var dim = NSColor.secondaryLabelColor
+        var color = NSColor.systemOrange
+        var allowedColor = NSColor.systemGreen
         if stale {
             color = color.withAlphaComponent(0.45)
-            dim = .tertiaryLabelColor
+            allowedColor = allowedColor.withAlphaComponent(0.45)
         }
         add("\(Int(used.rounded()))%", color)
-        add(" • ", dim)
-        add("\(Int(allowed.percent.rounded()))%", dim)
+        add(" • ", allowedColor)
+        add("\(Int(allowed.percent.rounded()))%", allowedColor)
         return s
     }
 

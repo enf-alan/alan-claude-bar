@@ -8,12 +8,12 @@ quota evenly over the days you work.
 20% • 33%
 ```
 
-- **First number**: 7-day quota used so far. It is green while at or below
-  the allowance, orange when up to 10 points over, and red beyond that.
-- **Second number**: allowed by today. With the default use days (Monday to
+- **First number** (orange): 7-day quota used so far.
+- **Second number** (always green): allowed by today. With the default use days (Monday to
   Saturday) each use day adds 100 / 6 ≈ 16.7%. Unused budget carries over: if
-  you use nothing on Monday, you may use 33% by the end of Tuesday. Pick Monday
-  to Friday instead and each day adds 20%.
+  you use nothing on Monday, you may use 33% by the end of Tuesday. A rest day
+  may already use the next use day's share, so Sunday shows Monday's 16.7%.
+  Pick Monday to Friday instead and each day adds 20%.
 
 The dropdown shows the 7-day and 5-hour usage with reset countdowns, today's
 allowance, a **Use days** picker, Refresh, and Launch at login.
@@ -25,6 +25,7 @@ window start = 7-day reset time − 7 days
 N            = number of use days picked
 started      = calendar days from the window start's day through today
                that are use days (today counts as soon as it begins)
+               + 1 if today is a rest day (it may use the next use day's share)
 allowance    = min(100%, started × 100% / N)
 ```
 

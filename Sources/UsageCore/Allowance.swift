@@ -1,11 +1,13 @@
 import Foundation
 
 /// How much of the 7-day quota should be used by today, if the quota is spread
-/// evenly over the picked use days. Unused budget carries over to later days.
+/// evenly over the picked use days. Unused budget carries over to later days,
+/// and on a rest day you may already use the next use day's share.
 public struct Allowance: Equatable, Sendable {
     /// Allowed usage so far, 0...100.
     public let percent: Double
-    /// Use days that have started in the current window (capped at `totalDays`).
+    /// Use days counted so far in the current window (capped at `totalDays`):
+    /// those that have started, plus the next one when today is a rest day.
     public let daysStarted: Int
     /// Number of use days picked (N).
     public let totalDays: Int
@@ -36,6 +38,8 @@ public struct Allowance: Equatable, Sendable {
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }
+        // A rest day borrows the next use day's share (e.g. Sunday may use Monday's).
+        if !useWeekdays.contains(calendar.component(.weekday, from: now)) { started += 1 }
         started = min(started, n)
         self.init(percent: Double(started) * 100 / Double(n), daysStarted: started, totalDays: n)
     }
@@ -44,19 +48,5 @@ public struct Allowance: Equatable, Sendable {
         self.percent = percent
         self.daysStarted = daysStarted
         self.totalDays = totalDays
-    }
-}
-
-/// How the used percentage compares with the allowance.
-public enum Pace: Equatable, Sendable {
-    case onTrack   // at or below the allowance
-    case slightlyOver // up to 10 points over
-    case over      // more than 10 points over
-
-    public init(used: Double, allowance: Double) {
-        let u = used.rounded(), a = allowance.rounded()
-        if u <= a { self = .onTrack }
-        else if u - a <= 10 { self = .slightlyOver }
-        else { self = .over }
     }
 }
