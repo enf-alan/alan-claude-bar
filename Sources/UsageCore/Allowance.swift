@@ -50,17 +50,3 @@ public struct Allowance: Equatable, Sendable {
         self.totalDays = totalDays
     }
 }
-
-/// How the used percentage compares with the allowance.
-public enum Pace: Equatable, Sendable {
-    case onTrack   // at or below the allowance
-    case slightlyOver // up to 10 points over
-    case over      // more than 10 points over
-
-    public init(used: Double, allowance: Double) {
-        let u = used.rounded(), a = allowance.rounded()
-        if u <= a { self = .onTrack }
-        else if u - a <= 10 { self = .slightlyOver }
-        else { self = .over }
-    }
-}

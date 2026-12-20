@@ -88,12 +88,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
 
         let stale = lastError != nil
-        var color: NSColor
-        switch Pace(used: used, allowance: allowed.percent) {
-        case .onTrack: color = .systemGreen
-        case .slightlyOver: color = .systemOrange
-        case .over: color = .systemRed
-        }
+        var color = NSColor.systemOrange
         var allowedColor = NSColor.systemGreen
         if stale {
             color = color.withAlphaComponent(0.45)

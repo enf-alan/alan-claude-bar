@@ -77,13 +77,6 @@ private let wednesdayReset = local(23, 17)
     #expect(abs(pct(local(20, 17), local(21, 9), monSat) - 100.0 / 6) < 0.001)
 }
 
-@Test func pace() {
-    #expect(Pace(used: 30, allowance: 33.3) == .onTrack)
-    #expect(Pace(used: 33.4, allowance: 33.3) == .onTrack)
-    #expect(Pace(used: 40, allowance: 33.3) == .slightlyOver)
-    #expect(Pace(used: 44, allowance: 33.3) == .over)
-}
-
 @Test func decodesUsage() throws {
     let json = """
     {"five_hour":{"utilization":34.0,"resets_at":"2026-12-20T09:20:00+00:00"},
