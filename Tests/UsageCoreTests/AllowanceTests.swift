@@ -114,3 +114,11 @@ private let wednesdayReset = local(23, 17)
     #expect(formatRemaining(300) == "5m")
     #expect(formatRemaining(-5) == "now")
 }
+
+@Test func leftIsAllowedMinusUsed() {
+    let firstDay = Allowance(resetsAt: sundayReset, now: local(21, 13), useWeekdays: monSat, calendar: cal)
+    #expect(firstDay.left(used: 10) == 7)
+    #expect(firstDay.left(used: 10.4) == 7) // 17% − 10%, as shown, not 16.7 − 10.4 ≈ 6
+    #expect(firstDay.left(used: 20) == -3)
+    #expect(firstDay.left(used: 0) == 17)
+}
