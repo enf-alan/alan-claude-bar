@@ -5,18 +5,21 @@ have used, next to how much you *should* have used by today if you spread the
 quota evenly over the days you work.
 
 ```
-20% • 33%
+20% • 13%
 ```
 
 - **First number** (orange): 7-day quota used so far.
-- **Second number** (green): allowed by today. With the default use days
-  (Monday to Saturday) each use day adds 100 / 6 ≈ 16.7%. Unused budget carries
-  over: if you use nothing on Monday, you may use 33% by the end of Tuesday. A
-  rest day may already use the next use day's share, so Sunday shows Monday's
-  16.7%. Pick Monday to Friday instead and each day adds 20%.
+- **Second number** (green): left for today, that is, allowed by today minus
+  used. It turns red with a minus (`−3%`) when you are over today's allowance.
+
+How much is allowed by today: with the default use days (Monday to Saturday)
+each use day adds 100 / 6 ≈ 16.7%. Unused budget carries over: if you use
+nothing on Monday, you may use 33% by the end of Tuesday. A rest day may already
+use the next use day's share, so Sunday allows Monday's 16.7%. Pick Monday to
+Friday instead and each day adds 20%.
 
 The dropdown shows the 7-day and 5-hour usage with reset countdowns, today's
-allowance, a **Use days** picker, Refresh, and Launch at login.
+allowance and what is left of it, a **Use days** picker, Refresh, and Launch at login.
 
 ## Install
 

@@ -44,6 +44,13 @@ public struct Allowance: Equatable, Sendable {
         self.init(percent: Double(started) * 100 / Double(n), daysStarted: started, totalDays: n)
     }
 
+    /// What may still be used today, in whole percent: allowed by today minus `used`.
+    /// Both are rounded first, so the numbers shown add up (17% allowed, 10% used, 7% left).
+    /// Negative when usage is already over today's allowance.
+    public func left(used: Double) -> Int {
+        Int(percent.rounded()) - Int(used.rounded())
+    }
+
     public init(percent: Double, daysStarted: Int, totalDays: Int) {
         self.percent = percent
         self.daysStarted = daysStarted

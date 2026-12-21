@@ -117,7 +117,7 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     private func render() {
         item.button?.attributedTitle = title()
-        item.button?.toolTip = "Claude usage: 7-day used • allowed by today"
+        item.button?.toolTip = "Claude usage: 7-day used • left for today"
         buildMenu()
     }
 
@@ -135,15 +135,16 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
 
         let stale = lastUpdate.map { Date().timeIntervalSince($0) > Self.staleAfter } ?? true
+        let left = allowed.left(used: used)
         var color = NSColor.systemOrange
-        var allowedColor = NSColor.systemGreen
+        var leftColor = left < 0 ? NSColor.systemRed : NSColor.systemGreen
         if stale {
             color = color.withAlphaComponent(0.45)
-            allowedColor = allowedColor.withAlphaComponent(0.45)
+            leftColor = leftColor.withAlphaComponent(0.45)
         }
         add("\(Int(used.rounded()))%", color)
-        add(" • ", allowedColor)
-        add("\(Int(allowed.percent.rounded()))%", allowedColor)
+        add(" • ", leftColor)
+        add(left < 0 ? "−\(-left)%" : "\(left)%", leftColor)
         return s
     }
 
@@ -184,6 +185,11 @@ final class StatusController: NSObject, NSMenuDelegate {
         if let a = allowance {
             info("Allowed by today: \(Int(a.percent.rounded()))% (\(a.daysStarted) of \(a.totalDays) use days)",
                  tip: "The 7-day quota spread evenly over your use days. Unused days carry over.")
+            if let used = usage?.sevenDay?.utilization {
+                let left = a.left(used: used)
+                info(left < 0 ? "Over today's allowance by \(-left)%" : "Left for today: \(left)%",
+                     tip: "Allowed by today minus 7-day used.")
+            }
         }
 
         menu.addItem(.separator())
