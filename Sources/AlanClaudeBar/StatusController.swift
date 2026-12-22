@@ -117,7 +117,8 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     private func render() {
         item.button?.attributedTitle = title()
-        item.button?.toolTip = "Claude usage: 7-day used • left for today"
+        // No toolTip on the button: macOS shows it as a stray label over other apps
+        // while the item is hidden in a full menu bar. The menu's header explains the numbers.
         buildMenu()
     }
 
@@ -160,6 +161,7 @@ final class StatusController: NSObject, NSMenuDelegate {
 
         let header = NSMenuItem(title: "Alan's Claude Bar \(Settings.appVersion)", action: nil, keyEquivalent: "")
         header.isEnabled = false
+        header.toolTip = "Menu bar: 7-day used • left for today"
         menu.addItem(header)
         menu.addItem(.separator())
 
