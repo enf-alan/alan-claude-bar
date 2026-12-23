@@ -5,10 +5,10 @@ import UsageCore
 /// The tick on the bar marks how much of the window's time has passed.
 final class UsageBarView: NSView {
     private let name: String
-    private let used: Double?
-    private let progress: WindowProgress?
-    private let resetText: String?
-    private let dimmed: Bool
+    private var used: Double?
+    private var progress: WindowProgress?
+    private var resetText: String?
+    private var dimmed: Bool
 
     /// Lines the text up with the menu's own items.
     private static let inset: CGFloat = 14
@@ -43,6 +43,21 @@ final class UsageBarView: NSView {
         toolTip = resetsAt.map { "Resets \(exactTime($0))" }
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
+        describe()
+    }
+
+    /// Shows the numbers of another view of the same limit.
+    func update(from new: UsageBarView) {
+        used = new.used
+        progress = new.progress
+        resetText = new.resetText
+        dimmed = new.dimmed
+        if toolTip != new.toolTip { toolTip = new.toolTip }
+        describe()
+        needsDisplay = true
+    }
+
+    private func describe() {
         setAccessibilityLabel([name, usedText, detailText].compactMap { $0 }.joined(separator: ", "))
     }
 

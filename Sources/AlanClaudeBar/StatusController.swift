@@ -15,6 +15,8 @@ final class StatusController: NSObject, NSMenuDelegate {
     private var lastUpdate: Date?
     private var lastError: FetchError?
     private var loading = false
+    /// Another organization was picked while loading, so the answer on its way is not for it.
+    private var fetchAgain = false
 
     private var consecutive429 = 0
     private var nextFetchAt = Date()
@@ -109,6 +111,10 @@ final class StatusController: NSObject, NSMenuDelegate {
             }
             loading = false
             render()
+            if fetchAgain {
+                fetchAgain = false
+                fetch()
+            }
         }
     }
 
@@ -179,8 +185,13 @@ final class StatusController: NSObject, NSMenuDelegate {
         buildMenu() // keep the "resets in" countdowns current
     }
 
+    /// Brings the menu up to date. It may be open: it stays open after a setting is clicked.
     private func buildMenu() {
-        menu.removeAllItems()
+        menu.update(from: makeMenu())
+    }
+
+    private func makeMenu() -> NSMenu {
+        let menu = NSMenu()
         let now = Date()
 
         let header = NSMenuItem(title: "Alan's Claude Bar \(Settings.appVersion)", action: nil, keyEquivalent: "")
@@ -188,21 +199,21 @@ final class StatusController: NSObject, NSMenuDelegate {
         header.toolTip = "Menu bar: " + ["7-day used", Settings.showLeft ? "left for today" : nil,
                                         Settings.showUsedToday ? "used today" : nil]
             .compactMap { $0 }.joined(separator: " • ")
-        menu.addItem(header)
-        menu.addItem(.separator())
+        menu.add(header, "header")
+        menu.add(.separator(), "bars")
 
-        func info(_ text: String, tip: String? = nil) {
+        func info(_ id: String, _ text: String, tip: String? = nil) {
             let mi = NSMenuItem(title: text, action: nil, keyEquivalent: "")
             mi.isEnabled = false
             mi.toolTip = tip
-            menu.addItem(mi)
+            menu.add(mi, id)
         }
         func bar(_ name: String, _ window: UsageWindow?, _ length: WindowProgress.Length) {
             let mi = NSMenuItem(title: name, action: nil, keyEquivalent: "")
             mi.isEnabled = false
             mi.view = UsageBarView(name: name, window: window, length: length, now: now,
                                    dimmed: isStale, exactTime: Self.exact)
-            menu.addItem(mi)
+            menu.add(mi, name)
         }
 
         bar("Current session", usage?.fiveHour, .fiveHours)
@@ -212,28 +223,28 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
 
         if let a = allowance {
-            menu.addItem(.separator())
-            info("Allowed by today: \(Int(a.percent.rounded()))% (\(a.daysStarted) of \(a.totalDays) use days)",
+            menu.add(.separator(), "today")
+            info("allowed", "Allowed by today: \(Int(a.percent.rounded()))% (\(a.daysStarted) of \(a.totalDays) use days)",
                  tip: "The 7-day quota spread evenly over your use days. Unused days carry over.")
             if let used = usage?.sevenDay?.utilization {
                 let left = a.left(used: used)
-                info(left < 0 ? "Over today's allowance by \(-left)%" : "Left for today: \(left)%",
+                info("left", left < 0 ? "Over today's allowance by \(-left)%" : "Left for today: \(left)%",
                      tip: "Allowed by today minus 7-day used.")
             }
             if let today = dayUsage?.rolled(to: now) {
-                info("Used today: \(Int(today.percent(now: now).rounded()))%",
+                info("usedToday", "Used today: \(Int(today.percent(now: now).rounded()))%",
                      tip: "Part of the 7-day quota. Counted from the reading at \(Self.exact(today.since)).")
             }
         }
 
-        menu.addItem(.separator())
+        menu.add(.separator(), "account")
 
-        info("Account: \((source ?? UsageService.currentSource).label)")
+        info("source", "Account: \((source ?? UsageService.currentSource).label)")
         if Settings.webOrg == nil || Settings.webSessionExpired {
             let signIn = NSMenuItem(title: "Sign in to Claude.ai…", action: #selector(signIn), keyEquivalent: "")
             signIn.target = self
             signIn.toolTip = "Read usage from claude.ai, which has its own rate limit, instead of Claude Code's login."
-            menu.addItem(signIn)
+            menu.add(signIn, "signIn")
         } else {
             let orgs = Settings.webOrgs
             if orgs.count > 1 {
@@ -241,78 +252,71 @@ final class StatusController: NSObject, NSMenuDelegate {
                 let orgMenu = NSMenu()
                 orgMenu.autoenablesItems = false
                 for org in orgs {
-                    let mi = NSMenuItem(title: org.name, action: #selector(pickOrg(_:)), keyEquivalent: "")
-                    mi.target = self
+                    let mi = CheckRowView.item(org.name, #selector(pickOrg(_:)), target: self,
+                                               on: org.uuid == Settings.webOrg?.uuid)
                     mi.representedObject = org.uuid
-                    mi.state = org.uuid == Settings.webOrg?.uuid ? .on : .off
-                    orgMenu.addItem(mi)
+                    orgMenu.add(mi, org.uuid)
                 }
                 orgItem.submenu = orgMenu
-                menu.addItem(orgItem)
+                menu.add(orgItem, "orgs")
             }
             let signOut = NSMenuItem(title: "Sign out of Claude.ai", action: #selector(signOut), keyEquivalent: "")
             signOut.target = self
-            menu.addItem(signOut)
+            menu.add(signOut, "signOut")
         }
-        menu.addItem(.separator())
+        menu.add(.separator(), "settings")
 
         let daysItem = NSMenuItem(title: "Use days", action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.autoenablesItems = false
         let picked = Settings.useWeekdays
         for wd in Self.weekdayOrder {
-            let mi = NSMenuItem(title: Self.weekdayNames[wd]!, action: #selector(toggleDay(_:)), keyEquivalent: "")
-            mi.target = self
+            let mi = CheckRowView.item(Self.weekdayNames[wd]!, #selector(toggleDay(_:)), target: self,
+                                       on: picked.contains(wd))
             mi.tag = wd
-            mi.state = picked.contains(wd) ? .on : .off
             mi.isEnabled = !(picked.contains(wd) && picked.count == 1) // keep at least one
-            sub.addItem(mi)
+            sub.add(mi, "\(wd)")
         }
         daysItem.submenu = sub
-        menu.addItem(daysItem)
+        menu.add(daysItem, "days")
 
         let showItem = NSMenuItem(title: "Show in menu bar", action: nil, keyEquivalent: "")
         let showMenu = NSMenu()
         showMenu.autoenablesItems = false
-        func toggle(_ title: String, _ action: Selector, on: Bool) {
-            let mi = NSMenuItem(title: title, action: action, keyEquivalent: "")
-            mi.target = self
-            mi.state = on ? .on : .off
-            showMenu.addItem(mi)
-        }
-        toggle("Left for today", #selector(toggleShowLeft), on: Settings.showLeft)
-        toggle("Used today", #selector(toggleShowUsedToday), on: Settings.showUsedToday)
+        showMenu.add(CheckRowView.item("Left for today", #selector(toggleShowLeft), target: self,
+                                       on: Settings.showLeft), "left")
+        showMenu.add(CheckRowView.item("Used today", #selector(toggleShowUsedToday), target: self,
+                                       on: Settings.showUsedToday), "usedToday")
         showItem.submenu = showMenu
-        menu.addItem(showItem)
+        menu.add(showItem, "show")
 
         let refreshItem = NSMenuItem(title: "Refresh", action: #selector(refresh), keyEquivalent: "r")
         refreshItem.target = self
-        menu.addItem(refreshItem)
+        menu.add(refreshItem, "refresh")
 
-        let login = NSMenuItem(title: "Launch at login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
-        login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
+        menu.add(CheckRowView.item("Launch at login", #selector(toggleLaunchAtLogin), target: self,
+                                   on: SMAppService.mainApp.status == .enabled), "login")
 
-        menu.addItem(.separator())
+        menu.add(.separator(), "status")
         if let e = lastError {
             if e.isRateLimited, let until = backoffUntil {
-                info("Rate-limited by Anthropic. Next try in \(formatRemaining(until.timeIntervalSince(now))).",
+                info("error", "Rate-limited by Anthropic. Next try in \(formatRemaining(until.timeIntervalSince(now))).",
                      tip: "Usage checks are limited per login. Signing in to Claude.ai uses a separate limit.")
             } else {
-                info(e.message)
+                info("error", e.message)
             }
         }
         if loading && usage == nil {
-            info("Loading…")
+            info("updated", "Loading…")
         } else if let t = lastUpdate {
-            info("Updated \(formatRemaining(now.timeIntervalSince(t))) ago"
+            info("updated", "Updated \(formatRemaining(now.timeIntervalSince(t))) ago"
                     .replacingOccurrences(of: "Updated now ago", with: "Updated just now"),
                  tip: Self.exact(t))
         }
 
         let quit = NSMenuItem(title: "Quit Alan's Claude Bar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        menu.addItem(quit)
+        menu.add(quit, "quit")
+        return menu
     }
 
     // MARK: Claude.ai account
@@ -356,7 +360,8 @@ final class StatusController: NSObject, NSMenuDelegate {
         guard let id = sender.representedObject as? String,
               let org = Settings.webOrgs.first(where: { $0.uuid == id }) else { return }
         Settings.webOrg = org
-        fetch()
+        render()
+        if loading { fetchAgain = true } else { fetch() }
     }
 
     @objc private func toggleDay(_ sender: NSMenuItem) {
@@ -386,6 +391,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         do {
             if service.status == .enabled { try service.unregister() } else { try service.register() }
         } catch {
+            menu.cancelTracking() // the menu stays open on a click, and would cover the alert
             let alert = NSAlert()
             alert.messageText = "Could not change Launch at login"
             alert.informativeText = error.localizedDescription
