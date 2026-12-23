@@ -24,14 +24,38 @@ public struct UsageWindow: Decodable, Equatable, Sendable {
     }
 }
 
+/// A weekly limit that counts one model only, such as Fable.
+public struct ScopedLimit: Equatable, Sendable {
+    /// The model's name as the endpoint gives it, e.g. "Fable".
+    public let name: String
+    public let window: UsageWindow
+
+    public init(name: String, window: UsageWindow) {
+        self.name = name
+        self.window = window
+    }
+}
+
 /// The parts of `GET /api/oauth/usage` this app reads. Everything else is ignored.
 public struct UsageResponse: Decodable, Equatable, Sendable {
     public let fiveHour: UsageWindow?
     public let sevenDay: UsageWindow?
+    /// The weekly limits of single models, in the endpoint's order. Empty when there are none.
+    public let scopedWeekly: [ScopedLimit]
 
     enum CodingKeys: String, CodingKey {
         case fiveHour = "five_hour"
         case sevenDay = "seven_day"
+        case limits
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        fiveHour = try c.decodeIfPresent(UsageWindow.self, forKey: .fiveHour)
+        sevenDay = try c.decodeIfPresent(UsageWindow.self, forKey: .sevenDay)
+        // An entry this app can't read is skipped: it must not take the main numbers down with it.
+        let entries = (try? c.decodeIfPresent([LimitEntry].self, forKey: .limits)) ?? []
+        scopedWeekly = entries.compactMap(\.scopedWeekly)
     }
 
     public static func decode(_ data: Data) throws -> UsageResponse {
@@ -42,6 +66,32 @@ public struct UsageResponse: Decodable, Equatable, Sendable {
             throw DecodingError.dataCorrupted(.init(codingPath: d.codingPath, debugDescription: "Bad date \(s)"))
         }
         return try decoder.decode(UsageResponse.self, from: data)
+    }
+}
+
+/// One entry of the response's `limits` list. Decoding never fails; an entry that is
+/// not a readable one-model weekly limit has a nil `scopedWeekly`.
+private struct LimitEntry: Decodable {
+    let scopedWeekly: ScopedLimit?
+
+    private struct Raw: Decodable {
+        struct Scope: Decodable { let model: Model? }
+        struct Model: Decodable { let display_name: String? }
+        let kind: String
+        let percent: Double?
+        let percent_precise: Double?
+        let resets_at: Date?
+        let scope: Scope?
+    }
+
+    init(from decoder: Decoder) throws {
+        guard let raw = try? Raw(from: decoder), raw.kind == "weekly_scoped",
+              let name = raw.scope?.model?.display_name, !name.isEmpty else {
+            scopedWeekly = nil
+            return
+        }
+        scopedWeekly = ScopedLimit(name: name, window: UsageWindow(
+            utilization: raw.percent_precise ?? raw.percent, resetsAt: raw.resets_at))
     }
 }
 

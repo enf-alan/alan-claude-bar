@@ -35,7 +35,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         item.menu = menu
 
         // Show the last good numbers at once; fetch when they are 5 minutes old.
-        if let cached = Settings.cachedUsage, let u = try? UsageResponse.decode(cached.data) {
+        if UsageService.fakeFile == nil, let cached = Settings.cachedUsage, let u = try? UsageResponse.decode(cached.data) {
             usage = u
             lastUpdate = cached.at
             schedule(after: max(5, Self.interval - Date().timeIntervalSince(cached.at)))
@@ -87,7 +87,7 @@ final class StatusController: NSObject, NSMenuDelegate {
                 lastError = nil
                 consecutive429 = 0
                 backoffUntil = nil
-                Settings.cachedUsage = (data, Date())
+                if UsageService.fakeFile == nil { Settings.cachedUsage = (data, Date()) }
                 schedule(after: Self.interval)
             } catch let e as FetchError {
                 lastError = e
@@ -113,6 +113,10 @@ final class StatusController: NSObject, NSMenuDelegate {
         return Allowance(resetsAt: reset, now: Date(), useWeekdays: Settings.useWeekdays)
     }
 
+    private var isStale: Bool {
+        lastUpdate.map { Date().timeIntervalSince($0) > Self.staleAfter } ?? true
+    }
+
     // MARK: Title
 
     private func render() {
@@ -135,11 +139,10 @@ final class StatusController: NSObject, NSMenuDelegate {
             return s
         }
 
-        let stale = lastUpdate.map { Date().timeIntervalSince($0) > Self.staleAfter } ?? true
         let left = allowed.left(used: used)
         var color = NSColor.systemOrange
         var leftColor = left < 0 ? NSColor.systemRed : NSColor.systemGreen
-        if stale {
+        if isStale {
             color = color.withAlphaComponent(0.45)
             leftColor = leftColor.withAlphaComponent(0.45)
         }
@@ -171,20 +174,22 @@ final class StatusController: NSObject, NSMenuDelegate {
             mi.toolTip = tip
             menu.addItem(mi)
         }
-        func windowLine(_ name: String, _ w: UsageWindow?) {
-            guard let w, let u = w.utilization else { info("\(name): –"); return }
-            var text = "\(name): \(Int(u.rounded()))% used"
-            var tip: String?
-            if let r = w.resetsAt {
-                text += " · resets in \(formatRemaining(r.timeIntervalSince(now)))"
-                tip = "Resets \(Self.exact(r))"
-            }
-            info(text, tip: tip)
+        func bar(_ name: String, _ window: UsageWindow?, _ length: WindowProgress.Length) {
+            let mi = NSMenuItem(title: name, action: nil, keyEquivalent: "")
+            mi.isEnabled = false
+            mi.view = UsageBarView(name: name, window: window, length: length, now: now,
+                                   dimmed: isStale, exactTime: Self.exact)
+            menu.addItem(mi)
         }
 
-        windowLine("7-day", usage?.sevenDay)
-        windowLine("5-hour", usage?.fiveHour)
+        bar("Current session", usage?.fiveHour, .fiveHours)
+        bar("Current week (all models)", usage?.sevenDay, .sevenDays)
+        for limit in usage?.scopedWeekly ?? [] {
+            bar("Current week (\(limit.name))", limit.window, .sevenDays)
+        }
+
         if let a = allowance {
+            menu.addItem(.separator())
             info("Allowed by today: \(Int(a.percent.rounded()))% (\(a.daysStarted) of \(a.totalDays) use days)",
                  tip: "The 7-day quota spread evenly over your use days. Unused days carry over.")
             if let used = usage?.sevenDay?.utilization {
