@@ -18,8 +18,19 @@ nothing on Monday, you may use 33% by the end of Tuesday. A rest day may already
 use the next use day's share, so Sunday allows Monday's 16.7%. Pick Monday to
 Friday instead and each day adds 20%.
 
-The dropdown shows the 7-day and 5-hour usage with reset countdowns, today's
-allowance and what is left of it, a **Use days** picker, Refresh, and Launch at login.
+Click the numbers to see a usage bar for each limit:
+
+- **Current session**: the 5-hour window.
+- **Current week (all models)**: the 7-day window, the menu bar's first number.
+- **Current week (Fable)**: a model with its own weekly limit gets its own bar.
+  The bar is there only while your plan has such a limit.
+
+The thin tick on a bar marks how much of the window's time has passed: orange
+beyond the tick means you are using it faster than the time goes by. Under the
+bar is the time to the reset; hover over it for the exact time.
+
+Below the bars are today's allowance and what is left of it, a **Use days**
+picker, Refresh, and Launch at login.
 
 ## Install
 
@@ -92,7 +103,7 @@ allowance    = min(100%, started × 100% / N)
 ## How it gets the data
 
 Every 5 minutes (and on wake from sleep, if a check is due) the app reads the
-7-day and 5-hour usage from:
+7-day and 5-hour usage, and the weekly limits of single models, from:
 
 - **claude.ai**, when signed in: `GET https://claude.ai/api/organizations/{org}/usage`
   with the session from the sign-in window; or else
@@ -116,8 +127,12 @@ Needs Swift 6 (Xcode, or just the Command Line Tools).
 ```sh
 swift test                              # run the tests
 swift run AlanClaudeBar --print         # print the numbers once, in Terminal
-scripts/package.sh 0.3.0 --install      # universal app, zip and DMG; install to /Applications
+scripts/package.sh 0.4.0 --install      # universal app, zip and DMG; install to /Applications
 ```
+
+To see the menu with other numbers, start the app's binary with
+`ALAN_CLAUDE_BAR_FAKE_USAGE=/path/to/usage.json`, a file in the shape of the
+usage endpoint's answer. `ALAN_CLAUDE_BAR_FAKE_429=1` acts as if rate-limited.
 
 Releases are built by GitHub Actions when a `v*` tag is pushed
 (`.github/workflows/release.yml`).

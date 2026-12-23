@@ -18,6 +18,9 @@ MainActor.assumeIsolated {
                 if let allowed { print("allowed by today: \(allowed.daysStarted) of \(allowed.totalDays) use days") }
                 if let r = u.sevenDay?.resetsAt { print("7-day resets in \(formatRemaining(r.timeIntervalSinceNow))") }
                 if let f = u.fiveHour?.utilization { print("5-hour: \(Int(f.rounded()))% used") }
+                for limit in u.scopedWeekly {
+                    print("7-day \(limit.name): \(limit.window.utilization.map { "\(Int($0.rounded()))% used" } ?? "–")")
+                }
             } catch let e as FetchError {
                 print(e.message)
             } catch {
