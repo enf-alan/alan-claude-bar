@@ -35,6 +35,18 @@ enum Settings {
         }
     }
 
+    // MARK: Which numbers the menu bar shows (7-day used always is)
+
+    static var showLeft: Bool {
+        get { d.object(forKey: "showLeft") as? Bool ?? true }
+        set { d.set(newValue, forKey: "showLeft") }
+    }
+
+    static var showUsedToday: Bool {
+        get { d.object(forKey: "showUsedToday") as? Bool ?? true }
+        set { d.set(newValue, forKey: "showUsedToday") }
+    }
+
     // MARK: Claude.ai account (no cookies here: those stay in WebKit's store)
 
     private static let d = UserDefaults.standard
@@ -55,6 +67,12 @@ enum Settings {
     static var webSessionExpired: Bool {
         get { d.bool(forKey: "webSessionExpired") }
         set { d.set(newValue, forKey: "webSessionExpired") }
+    }
+
+    /// What "used today" is counted from.
+    static var dayUsage: DayUsage? {
+        get { d.data(forKey: "dayUsage").flatMap { try? JSONDecoder().decode(DayUsage.self, from: $0) } }
+        set { d.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "dayUsage") }
     }
 
     // MARK: Last good usage response, shown at once on launch

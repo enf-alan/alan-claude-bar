@@ -11,6 +11,7 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     private var usage: UsageResponse?
     private var source: UsageSource?
+    private var dayUsage: DayUsage?
     private var lastUpdate: Date?
     private var lastError: FetchError?
     private var loading = false
@@ -38,6 +39,8 @@ final class StatusController: NSObject, NSMenuDelegate {
         if UsageService.fakeFile == nil, let cached = Settings.cachedUsage, let u = try? UsageResponse.decode(cached.data) {
             usage = u
             lastUpdate = cached.at
+            dayUsage = Settings.dayUsage
+            if dayUsage == nil { countToday(u, at: cached.at, source: UsageService.currentSource) }
             schedule(after: max(5, Self.interval - Date().timeIntervalSince(cached.at)))
         } else {
             schedule(after: 0)
@@ -84,6 +87,7 @@ final class StatusController: NSObject, NSMenuDelegate {
                 usage = u
                 source = src
                 lastUpdate = Date()
+                countToday(u, at: Date(), source: src)
                 lastError = nil
                 consecutive429 = 0
                 backoffUntil = nil
@@ -106,6 +110,15 @@ final class StatusController: NSObject, NSMenuDelegate {
             loading = false
             render()
         }
+    }
+
+    /// Adds a reading to what was used today.
+    private func countToday(_ u: UsageResponse, at: Date, source: UsageSource) {
+        guard let week = u.sevenDay, let used = week.utilization else { return }
+        let account = source.accountKey
+        dayUsage = dayUsage?.adding(used: used, resetsAt: week.resetsAt, at: at, account: account)
+            ?? DayUsage(used: used, resetsAt: week.resetsAt, at: at, account: account)
+        if UsageService.fakeFile == nil { Settings.dayUsage = dayUsage }
     }
 
     private var allowance: Allowance? {
@@ -142,13 +155,21 @@ final class StatusController: NSObject, NSMenuDelegate {
         let left = allowed.left(used: used)
         var color = NSColor.systemOrange
         var leftColor = left < 0 ? NSColor.systemRed : NSColor.systemGreen
+        var todayColor = NSColor.systemCyan
         if isStale {
             color = color.withAlphaComponent(0.45)
             leftColor = leftColor.withAlphaComponent(0.45)
+            todayColor = todayColor.withAlphaComponent(0.45)
         }
         add("\(Int(used.rounded()))%", color)
-        add(" • ", leftColor)
-        add(left < 0 ? "−\(-left)%" : "\(left)%", leftColor)
+        if Settings.showLeft {
+            add(" • ", leftColor)
+            add(left < 0 ? "−\(-left)%" : "\(left)%", leftColor)
+        }
+        if Settings.showUsedToday, let dayUsage {
+            add(" • ", todayColor)
+            add("\(Int(dayUsage.percent(now: Date()).rounded()))%", todayColor)
+        }
         return s
     }
 
@@ -164,7 +185,9 @@ final class StatusController: NSObject, NSMenuDelegate {
 
         let header = NSMenuItem(title: "Alan's Claude Bar \(Settings.appVersion)", action: nil, keyEquivalent: "")
         header.isEnabled = false
-        header.toolTip = "Menu bar: 7-day used • left for today"
+        header.toolTip = "Menu bar: " + ["7-day used", Settings.showLeft ? "left for today" : nil,
+                                        Settings.showUsedToday ? "used today" : nil]
+            .compactMap { $0 }.joined(separator: " • ")
         menu.addItem(header)
         menu.addItem(.separator())
 
@@ -196,6 +219,10 @@ final class StatusController: NSObject, NSMenuDelegate {
                 let left = a.left(used: used)
                 info(left < 0 ? "Over today's allowance by \(-left)%" : "Left for today: \(left)%",
                      tip: "Allowed by today minus 7-day used.")
+            }
+            if let today = dayUsage?.rolled(to: now) {
+                info("Used today: \(Int(today.percent(now: now).rounded()))%",
+                     tip: "Part of the 7-day quota. Counted from the reading at \(Self.exact(today.since)).")
             }
         }
 
@@ -243,6 +270,20 @@ final class StatusController: NSObject, NSMenuDelegate {
         }
         daysItem.submenu = sub
         menu.addItem(daysItem)
+
+        let showItem = NSMenuItem(title: "Show in menu bar", action: nil, keyEquivalent: "")
+        let showMenu = NSMenu()
+        showMenu.autoenablesItems = false
+        func toggle(_ title: String, _ action: Selector, on: Bool) {
+            let mi = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            mi.target = self
+            mi.state = on ? .on : .off
+            showMenu.addItem(mi)
+        }
+        toggle("Left for today", #selector(toggleShowLeft), on: Settings.showLeft)
+        toggle("Used today", #selector(toggleShowUsedToday), on: Settings.showUsedToday)
+        showItem.submenu = showMenu
+        menu.addItem(showItem)
 
         let refreshItem = NSMenuItem(title: "Refresh", action: #selector(refresh), keyEquivalent: "r")
         refreshItem.target = self
@@ -327,6 +368,16 @@ final class StatusController: NSObject, NSMenuDelegate {
             days.insert(sender.tag)
         }
         Settings.useWeekdays = days
+        render()
+    }
+
+    @objc private func toggleShowLeft() {
+        Settings.showLeft.toggle()
+        render()
+    }
+
+    @objc private func toggleShowUsedToday() {
+        Settings.showUsedToday.toggle()
         render()
     }
 
