@@ -1,16 +1,20 @@
 # Alan's Claude Bar
 
 A small macOS menu bar app that shows how much of your Claude 7-day quota you
-have used, next to how much you *should* have used by today if you spread the
-quota evenly over the days you work.
+have used, how much is left for today if you spread the quota evenly over the days
+you work, and how much you have used today.
 
 ```
-20% • 13%
+20% • 13% • 8%
 ```
 
 - **First number** (orange): 7-day quota used so far.
 - **Second number** (green): left for today, that is, allowed by today minus
   used. It turns red with a minus (`−3%`) when you are over today's allowance.
+- **Third number** (light blue): part of the 7-day quota used today, since midnight.
+
+To hide the second or the third number, open the menu and switch it off under
+**Show in menu bar**.
 
 How much is allowed by today: with the default use days (Monday to Saturday)
 each use day adds 100 / 6 ≈ 16.7%. Unused budget carries over: if you use
@@ -29,8 +33,8 @@ The thin tick on a bar marks how much of the window's time has passed: orange
 beyond the tick means you are using it faster than the time goes by. Under the
 bar is the time to the reset; hover over it for the exact time.
 
-Below the bars are today's allowance and what is left of it, a **Use days**
-picker, Refresh, and Launch at login.
+Below the bars are today's allowance, what is left of it and what you used
+today, a **Use days** picker, **Show in menu bar**, Refresh, and Launch at login.
 
 ## Install
 
@@ -99,6 +103,19 @@ started      = calendar days from the window start's day through today
                + 1 if today is a rest day (it may use the next use day's share)
 allowance    = min(100%, started × 100% / N)
 ```
+
+## How "used today" is counted
+
+Anthropic only gives the running 7-day total, so the app subtracts the last
+reading before midnight from the current one. Hover over **Used today** in the
+menu to see which reading that is.
+
+- If the Mac was asleep or the app was closed over midnight, the last reading
+  before that is used, so usage from elsewhere in between counts as today's.
+- When the 7-day quota resets during the day, what you used before the reset
+  still counts.
+- On the first day, and after switching account or organization, it counts from
+  the first reading instead of midnight.
 
 ## How it gets the data
 

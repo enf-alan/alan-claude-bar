@@ -3,13 +3,21 @@ import UsageCore
 
 /// Where the numbers come from.
 enum UsageSource: Equatable {
-    case claudeAI(orgName: String)
+    case claudeAI(Organization)
     case claudeCode
 
     var label: String {
         switch self {
-        case .claudeAI(let name): return "Claude.ai — \(name)"
+        case .claudeAI(let org): return "Claude.ai — \(org.name)"
         case .claudeCode: return "Claude Code login"
+        }
+    }
+
+    /// Tells accounts apart when counting what was used today.
+    var accountKey: String {
+        switch self {
+        case .claudeAI(let org): return org.uuid
+        case .claudeCode: return "claudeCode"
         }
     }
 }
@@ -19,7 +27,7 @@ enum UsageSource: Equatable {
 enum UsageService {
     /// The source the next fetch will use.
     static var currentSource: UsageSource {
-        if let org = Settings.webOrg, !Settings.webSessionExpired { return .claudeAI(orgName: org.name) }
+        if let org = Settings.webOrg, !Settings.webSessionExpired { return .claudeAI(org) }
         return .claudeCode
     }
 
@@ -37,7 +45,7 @@ enum UsageService {
         if let org = Settings.webOrg, !Settings.webSessionExpired {
             do {
                 let data = try await ClaudeWebClient.usage(orgId: org.uuid)
-                return (try decode(data), data, .claudeAI(orgName: org.name))
+                return (try decode(data), data, .claudeAI(org))
             } catch FetchError.webSessionExpired {
                 // Fall back to Claude Code's login until the user signs in again.
                 Settings.webSessionExpired = true
