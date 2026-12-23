@@ -35,6 +35,7 @@ bar is the time to the reset; hover over it for the exact time.
 
 Below the bars are today's allowance, what is left of it and what you used
 today, a **Use days** picker, **Show in menu bar**, Refresh, and Launch at login.
+The menu stays open while you change settings.
 
 ## Install
 
