@@ -1,8 +1,12 @@
-# Alan's Claude Bar
+# EvenUsage
 
 A small macOS menu bar app that shows how much of your Claude 7-day quota you
 have used, how much is left for today if you spread the quota evenly over the days
 you work, and how much you have used today.
+
+EvenUsage is an independent project, not affiliated with or endorsed by Anthropic.
+It was called Alan's Claude Bar before version 0.6.0
+([what changes for you](#coming-from-alans-claude-bar)).
 
 ```
 20% • 13% • 8%
@@ -46,30 +50,43 @@ Code's login.
 Paste this in Terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/enf-alan/alan-claude-bar/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/enf-alan/even-usage/main/install.sh | bash
 ```
 
-It downloads the latest release, puts **AlanClaudeBar.app** in
+It downloads the latest release, puts **EvenUsage.app** in
 `/Applications` and starts it. Then open its menu and turn on
 **Launch at login**. Run the same line again to update.
 
 ### Or: download the DMG
 
-1. Download **AlanClaudeBar.dmg** from the
-   [latest release](https://github.com/enf-alan/alan-claude-bar/releases/latest).
-2. Open it and drag **AlanClaudeBar** to **Applications**.
+1. Download **EvenUsage.dmg** from the
+   [latest release](https://github.com/enf-alan/even-usage/releases/latest).
+2. Open it and drag **EvenUsage** to **Applications**.
 3. Open it from Applications. The first time, macOS says it can't verify the
    developer, because the app isn't notarized by Apple. Click **Done**, then go to
    **System Settings › Privacy & Security**, scroll down to the message about
-   AlanClaudeBar and click **Open Anyway**. You only do this once.
+   EvenUsage and click **Open Anyway**. You only do this once.
 
 The Terminal installer skips that step because files downloaded with `curl`
 aren't flagged by Gatekeeper.
 
+### Coming from Alan's Claude Bar
+
+Run the install line above. It removes the old app and keeps your use days and
+your **Show in menu bar** choices. To macOS this is a new app, so:
+
+- Sign in to Claude.ai again, from the menu. Until you do, the app uses your
+  Claude Code login.
+- Turn on **Launch at login** again.
+- **Used today** starts at the first reading, and is right again after midnight.
+
+If you use the DMG, also quit the old app and drag **AlanClaudeBar** from
+Applications to the Bin.
+
 ### Uninstall
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/enf-alan/alan-claude-bar/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/enf-alan/even-usage/main/install.sh | bash -s -- --uninstall
 ```
 
 Or quit it from its menu and drag it from Applications to the Bin.
@@ -144,13 +161,13 @@ Needs Swift 6 (Xcode, or just the Command Line Tools).
 
 ```sh
 swift test                              # run the tests
-swift run AlanClaudeBar --print         # print the numbers once, in Terminal
-scripts/package.sh 0.4.0 --install      # universal app, zip and DMG; install to /Applications
+swift run EvenUsage --print             # print the numbers once, in Terminal
+scripts/package.sh 0.6.0 --install      # universal app, zip and DMG; install to /Applications
 ```
 
 To see the menu with other numbers, start the app's binary with
-`ALAN_CLAUDE_BAR_FAKE_USAGE=/path/to/usage.json`, a file in the shape of the
-usage endpoint's answer. `ALAN_CLAUDE_BAR_FAKE_429=1` acts as if rate-limited.
+`EVENUSAGE_FAKE_USAGE=/path/to/usage.json`, a file in the shape of the
+usage endpoint's answer. `EVENUSAGE_FAKE_429=1` acts as if rate-limited.
 
 Releases are built by GitHub Actions when a `v*` tag is pushed
 (`.github/workflows/release.yml`).

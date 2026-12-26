@@ -194,7 +194,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         let now = Date()
 
-        let header = NSMenuItem(title: "Alan's Claude Bar \(Settings.appVersion)", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: "EvenUsage \(Settings.appVersion)", action: nil, keyEquivalent: "")
         header.isEnabled = false
         header.toolTip = "Menu bar: " + ["7-day used", Settings.showLeft ? "left for today" : nil,
                                         Settings.showUsedToday ? "used today" : nil]
@@ -314,7 +314,7 @@ final class StatusController: NSObject, NSMenuDelegate {
                  tip: Self.exact(t))
         }
 
-        let quit = NSMenuItem(title: "Quit Alan's Claude Bar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit EvenUsage", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.add(quit, "quit")
         return menu
     }

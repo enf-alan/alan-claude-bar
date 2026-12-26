@@ -37,7 +37,7 @@ func retryAfter(_ http: HTTPURLResponse) -> TimeInterval? {
 /// refreshing would rotate Claude Code's refresh token and log it out.
 enum ClaudeCodeClient {
     static let keychainService =
-        ProcessInfo.processInfo.environment["CLAUDE_USAGE_BAR_KEYCHAIN_SERVICE"] ?? "Claude Code-credentials"
+        ProcessInfo.processInfo.environment["EVENUSAGE_KEYCHAIN_SERVICE"] ?? "Claude Code-credentials"
     static let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
     /// The raw usage JSON (see `UsageResponse.decode`).
@@ -47,7 +47,7 @@ enum ClaudeCodeClient {
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("AlanClaudeBar/\(Settings.appVersion)", forHTTPHeaderField: "User-Agent")
+        req.setValue("EvenUsage/\(Settings.appVersion)", forHTTPHeaderField: "User-Agent")
 
         let data: Data, response: URLResponse
         do {

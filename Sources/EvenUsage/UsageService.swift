@@ -32,10 +32,10 @@ enum UsageService {
     }
 
     /// For testing: a JSON file to read instead of asking Anthropic. It is never saved as the last good answer.
-    static let fakeFile = ProcessInfo.processInfo.environment["ALAN_CLAUDE_BAR_FAKE_USAGE"]
+    static let fakeFile = ProcessInfo.processInfo.environment["EVENUSAGE_FAKE_USAGE"]
 
     static func fetch() async throws -> (UsageResponse, Data, UsageSource) {
-        if ProcessInfo.processInfo.environment["ALAN_CLAUDE_BAR_FAKE_429"] == "1" {
+        if ProcessInfo.processInfo.environment["EVENUSAGE_FAKE_429"] == "1" {
             throw FetchError.rateLimited(retryAfter: nil)
         }
         if let fakeFile {

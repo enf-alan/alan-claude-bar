@@ -1,9 +1,9 @@
 #!/bin/bash
-# Build Alan's Claude Bar as a universal (Apple silicon + Intel) app, signed ad hoc,
+# Build EvenUsage as a universal (Apple silicon + Intel) app, signed ad hoc,
 # and package it for a release:
-#   build/AlanClaudeBar.app
-#   dist/AlanClaudeBar.zip   (used by install.sh)
-#   dist/AlanClaudeBar.dmg   (drag to Applications)
+#   build/EvenUsage.app
+#   dist/EvenUsage.zip   (used by install.sh)
+#   dist/EvenUsage.dmg   (drag to Applications)
 #
 # Usage: scripts/package.sh [version] [--install]
 #   version    defaults to "0.0.0-dev"
@@ -20,7 +20,7 @@ for arg in "$@"; do
   esac
 done
 
-name=AlanClaudeBar
+name=EvenUsage
 app="build/$name.app"
 
 rm -rf build dist
@@ -46,7 +46,7 @@ stage="build/dmg"
 mkdir -p "$stage"
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
-hdiutil create -quiet -volname "Alan's Claude Bar" -srcfolder "$stage" -ov -format UDZO "dist/$name.dmg"
+hdiutil create -quiet -volname "EvenUsage" -srcfolder "$stage" -ov -format UDZO "dist/$name.dmg"
 rm -rf "$stage"
 echo "Packaged dist/$name.zip and dist/$name.dmg"
 

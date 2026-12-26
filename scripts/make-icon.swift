@@ -23,42 +23,23 @@ func draw(_ px: Int) -> NSBitmapImageRep {
                ending: NSColor(srgbRed: 0.07, green: 0.07, blue: 0.09, alpha: 1))!
         .draw(in: shape, angle: -90)
 
-    let c = NSPoint(x: 512 * s, y: 470 * s)
-    let r = 270 * s
-    func arc(from: CGFloat, to: CGFloat, color: NSColor, width: CGFloat) {
-        let p = NSBezierPath()
-        p.appendArc(withCenter: c, radius: r, startAngle: from, endAngle: to, clockwise: true)
-        p.lineWidth = width
-        p.lineCapStyle = .round
-        color.setStroke()
-        p.stroke()
+    // An equals sign: what is used (orange) level with what is allowed (green),
+    // in the colours of the menu bar numbers.
+    func bar(y: CGFloat, color: NSColor) {
+        color.setFill()
+        NSBezierPath(roundedRect: NSRect(x: 242 * s, y: y * s, width: 540 * s, height: 132 * s),
+                     xRadius: 66 * s, yRadius: 66 * s).fill()
     }
-    // Gauge from 225° (lower left) clockwise to -45° (lower right).
-    arc(from: 225, to: -45, color: NSColor(white: 1, alpha: 0.13), width: 92 * s)
-    arc(from: 225, to: 60, color: orange, width: 92 * s)
-
-    // Green allowance mark further along the gauge.
-    let a: CGFloat = 20 * .pi / 180
-    let inner = NSPoint(x: c.x + cos(a) * (r - 80 * s), y: c.y + sin(a) * (r - 80 * s))
-    let outer = NSPoint(x: c.x + cos(a) * (r + 80 * s), y: c.y + sin(a) * (r + 80 * s))
-    let tick = NSBezierPath()
-    tick.move(to: inner)
-    tick.line(to: outer)
-    tick.lineWidth = 34 * s
-    tick.lineCapStyle = .round
-    green.setStroke()
-    tick.stroke()
-
-    // Bullet in the middle, as in the menu bar text.
-    let dot = 70 * s
-    green.setFill()
-    NSBezierPath(ovalIn: NSRect(x: c.x - dot / 2, y: c.y - dot / 2, width: dot, height: dot)).fill()
+    bar(y: 564, color: orange)
+    bar(y: 328, color: green)
 
     NSGraphicsContext.restoreGraphicsState()
     return rep
 }
 
-for (pt, scales) in [(16, [1, 2]), (32, [1, 2]), (128, [1, 2]), (256, [1, 2]), (512, [1, 2])] {
+// No 16 and 32 pt icons for 1x screens: macOS 26 and later put those on a grey plate.
+// Without them it scales a larger one down.
+for (pt, scales) in [(16, [2]), (32, [2]), (128, [1, 2]), (256, [1, 2]), (512, [1, 2])] {
     for k in scales {
         let name = k == 1 ? "icon_\(pt)x\(pt).png" : "icon_\(pt)x\(pt)@2x.png"
         let data = draw(pt * k).representation(using: .png, properties: [:])!

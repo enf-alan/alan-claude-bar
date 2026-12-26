@@ -4,7 +4,7 @@ import UsageCore
 Settings.migrateFromOldName()
 
 MainActor.assumeIsolated {
-    // `AlanClaudeBar --print`: fetch once, print the menu bar text and exit.
+    // `EvenUsage --print`: fetch once, print the menu bar text and exit.
     if CommandLine.arguments.contains("--print") {
         Task { @MainActor in
             do {
@@ -45,7 +45,7 @@ func makeMainMenu() -> NSMenu {
     let main = NSMenu()
     let appItem = NSMenuItem()
     let appMenu = NSMenu()
-    appMenu.addItem(withTitle: "Quit Alan's Claude Bar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenu.addItem(withTitle: "Quit EvenUsage", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     appItem.submenu = appMenu
     main.addItem(appItem)
 
