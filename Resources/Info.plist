@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>io.github.enf-alan.alan-claude-bar</string>
+    <string>io.github.enf-alan.even-usage</string>
     <key>CFBundleName</key>
-    <string>AlanClaudeBar</string>
+    <string>EvenUsage</string>
     <key>CFBundleDisplayName</key>
-    <string>Alan's Claude Bar</string>
+    <string>EvenUsage</string>
     <key>CFBundleExecutable</key>
-    <string>AlanClaudeBar</string>
+    <string>EvenUsage</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>

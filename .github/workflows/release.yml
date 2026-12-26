@@ -27,6 +27,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/AlanClaudeBar.zip dist/AlanClaudeBar.dmg \
-            --title "Alan's Claude Bar ${GITHUB_REF_NAME#v}" \
+            dist/EvenUsage.zip dist/EvenUsage.dmg \
+            --title "EvenUsage ${GITHUB_REF_NAME#v}" \
             --generate-notes

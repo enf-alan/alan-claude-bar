@@ -7,13 +7,23 @@ enum Settings {
     /// Calendar weekday numbers (1 = Sunday … 7 = Saturday). Default Mon–Sat.
     static let defaultUseWeekdays: Set<Int> = [2, 3, 4, 5, 6, 7]
 
-    /// The app was called ClaudeUsageBar before 0.2.0; carry its settings over once.
+    /// The app was called ClaudeUsageBar before 0.2.0 and Alan's Claude Bar (AlanClaudeBar)
+    /// before 0.6.0. On the first launch, carry the newest one's settings over.
+    ///
+    /// The Claude.ai account stays behind: its session cookies belong to the old app, so
+    /// the user signs in again. So does "used today", which is counted per account.
     static func migrateFromOldName() {
-        let d = UserDefaults.standard
-        guard d.object(forKey: useWeekdaysKey) == nil,
-              let old = UserDefaults(suiteName: "io.github.enf-alan.claude-usage-bar"),
-              let arr = old.array(forKey: useWeekdaysKey) as? [Int] else { return }
-        d.set(arr, forKey: useWeekdaysKey)
+        guard !d.bool(forKey: "migratedFromOldName") else { return }
+        d.set(true, forKey: "migratedFromOldName")
+
+        let keys = [useWeekdaysKey, "showLeft", "showUsedToday", "cachedUsage", "cachedUsageAt"]
+        for id in ["io.github.enf-alan.alan-claude-bar", "io.github.enf-alan.claude-usage-bar"] {
+            guard let old = UserDefaults(suiteName: id) else { continue }
+            let values = keys.compactMap { key in old.object(forKey: key).map { (key, $0) } }
+            guard !values.isEmpty else { continue }
+            for (key, value) in values { d.set(value, forKey: key) }
+            return
+        }
     }
 
     /// "0.2.0", or "dev" when not built by scripts/package.sh.
